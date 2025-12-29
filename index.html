@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Roaming Bar Co. | Checklist Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>The Roaming Bar Co.</h1>
+            <p class="subtitle">Business Launch Checklist Tracker</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="checklist">Checklist</button>
+            <button class="tab-btn" data-tab="vault">Vault</button>
+        </nav>
+
+        <!-- Checklist Section -->
+        <div id="checklist" class="tab-content active">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+                <span class="progress-text" id="progressText">0% Complete</span>
+            </div>
+
+            <!-- Phase 1: Launch & Setup -->
+            <section class="phase">
+                <div class="phase-header" data-phase="phase1">
+                    <h2>Phase 1: Launch & Setup</h2>
+                    <span class="phase-toggle">▼</span>
+                </div>
+                <div class="phase-content" id="phase1">
+                    <!-- Legal & Compliance -->
+                    <div class="category">
+                        <h3>Legal & Compliance</h3>
+                        <div class="checklist-items" id="legal-compliance"></div>
+                    </div>
+
+                    <!-- Branding & Equipment -->
+                    <div class="category">
+                        <h3>Branding & Equipment</h3>
+                        <div class="checklist-items" id="branding-equipment"></div>
+                    </div>
+
+                    <!-- Service & Pricing -->
+                    <div class="category">
+                        <h3>Service & Pricing</h3>
+                        <div class="checklist-items" id="service-pricing"></div>
+                    </div>
+
+                    <!-- Sales Infrastructure -->
+                    <div class="category">
+                        <h3>Sales Infrastructure</h3>
+                        <div class="checklist-items" id="sales-infrastructure"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Phase 2: Event Lifecycle -->
+            <section class="phase">
+                <div class="phase-header" data-phase="phase2">
+                    <h2>Phase 2: Event Lifecycle</h2>
+                    <span class="phase-toggle">▼</span>
+                </div>
+                <div class="phase-content" id="phase2">
+                    <!-- Booking Process -->
+                    <div class="category">
+                        <h3>A. Booking Process (Sales Funnel)</h3>
+                        <div class="checklist-items" id="booking-process"></div>
+                    </div>
+
+                    <!-- Operational Workflow -->
+                    <div class="category">
+                        <h3>B. Operational Workflow (Event Execution)</h3>
+                        <div class="checklist-items" id="operational-workflow"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Phase 3: Daily/Weekly Operations -->
+            <section class="phase">
+                <div class="phase-header" data-phase="phase3">
+                    <h2>Phase 3: Daily/Weekly Operations</h2>
+                    <span class="phase-toggle">▼</span>
+                </div>
+                <div class="phase-content" id="phase3">
+                    <!-- Social Media -->
+                    <div class="category">
+                        <h3>Social Media (Daily/Weekly)</h3>
+                        <div class="checklist-items" id="social-media"></div>
+                    </div>
+
+                    <!-- Partner Development -->
+                    <div class="category">
+                        <h3>Partner Development (Weekly)</h3>
+                        <div class="checklist-items" id="partner-development"></div>
+                    </div>
+
+                    <!-- Daily Operations -->
+                    <div class="category">
+                        <h3>Daily Operations</h3>
+                        <div class="checklist-items" id="daily-operations"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Vault Section -->
+        <div id="vault" class="tab-content">
+            <div class="vault-header">
+                <h2>Vault</h2>
+                <button class="btn-primary" id="addCategoryBtn">+ Add Category</button>
+            </div>
+            <div id="vaultCategories"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
