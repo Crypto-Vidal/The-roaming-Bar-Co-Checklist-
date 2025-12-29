@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="images/logo.png" alt="The Roaming Bar Co. Logo" width="300">
+</div>
+
 # The Roaming Bar Co. - Checklist Tracker
 
 A comprehensive, interactive checklist tracker designed to guide you through building and launching The Roaming Bar Co. business from start to finish.
