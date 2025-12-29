@@ -117,6 +117,37 @@
         </div>
     </div>
 
+    <!-- Add Item Modal -->
+    <div id="addItemModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Item</h3>
+                <button class="modal-close" id="closeAddItemModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Text or Link:</label>
+                    <textarea id="itemTextInput" class="input-field" placeholder="Type or paste text/link here..." rows="3"></textarea>
+                </div>
+                <div class="upload-buttons">
+                    <button class="btn-upload" id="imageUploadBtn">
+                        <span class="upload-icon">📷</span> Upload Image
+                    </button>
+                    <button class="btn-upload" id="fileUploadBtn">
+                        <span class="upload-icon">📎</span> Upload File
+                    </button>
+                </div>
+                <input type="file" id="imageFileInput" accept="image/*" capture="environment" style="display: none;">
+                <input type="file" id="generalFileInput" style="display: none;">
+                <div id="uploadPreview"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="cancelAddItem">Cancel</button>
+                <button class="btn-primary" id="saveAddItem">Add Item</button>
+            </div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
 </html>

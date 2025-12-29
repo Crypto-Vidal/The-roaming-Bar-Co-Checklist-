@@ -283,6 +283,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderVault();
     updateProgress();
     setupVaultListeners();
+    setupModalListeners();
 });
 
 // Load State from LocalStorage
@@ -470,16 +471,54 @@ function createVaultCategory(category, index) {
     div.className = 'vault-category';
 
     const itemsHTML = category.items.length > 0
-        ? category.items.map((item, itemIndex) => `
-            <div class="vault-item">
-                <div class="vault-item-content">
-                    ${item.startsWith('http')
-                        ? `<a href="${item}" target="_blank" class="vault-item-link">${item}</a>`
-                        : item}
+        ? category.items.map((item, itemIndex) => {
+            // Handle both old string format and new object format
+            let itemContent = '';
+
+            if (typeof item === 'string') {
+                // Legacy text/link format
+                itemContent = item.startsWith('http')
+                    ? `<a href="${item}" target="_blank" class="vault-item-link">${item}</a>`
+                    : item;
+            } else if (typeof item === 'object') {
+                // New format with type
+                switch (item.type) {
+                    case 'image':
+                        itemContent = `
+                            <div class="vault-item-image-container">
+                                <img src="${item.content}" alt="${item.name}" class="vault-item-image" onclick="viewImage('${item.content}', '${item.name}')">
+                                ${item.caption ? `<div class="image-caption">${item.caption}</div>` : ''}
+                                <div class="image-name">${item.name}</div>
+                            </div>
+                        `;
+                        break;
+                    case 'file':
+                        itemContent = `
+                            <div class="vault-item-file-container">
+                                <span class="file-icon">📄</span>
+                                <a href="${item.content}" download="${item.name}" class="vault-item-file-link">${item.name}</a>
+                                ${item.caption ? `<div class="file-caption">${item.caption}</div>` : ''}
+                            </div>
+                        `;
+                        break;
+                    case 'text':
+                    default:
+                        itemContent = item.content.startsWith('http')
+                            ? `<a href="${item.content}" target="_blank" class="vault-item-link">${item.content}</a>`
+                            : item.content;
+                        break;
+                }
+            }
+
+            return `
+                <div class="vault-item">
+                    <div class="vault-item-content">
+                        ${itemContent}
+                    </div>
+                    <button class="btn-delete-item" onclick="deleteVaultItem(${index}, ${itemIndex})">✕</button>
                 </div>
-                <button class="btn-delete-item" onclick="deleteVaultItem(${index}, ${itemIndex})">✕</button>
-            </div>
-        `).join('')
+            `;
+        }).join('')
         : '<div class="empty-state">No items yet.</div>';
 
     div.innerHTML = `
@@ -498,6 +537,26 @@ function createVaultCategory(category, index) {
     return div;
 }
 
+// View image in full size
+function viewImage(imageData, imageName) {
+    const modal = document.createElement('div');
+    modal.className = 'image-viewer-modal active';
+    modal.innerHTML = `
+        <div class="image-viewer-content">
+            <button class="image-viewer-close">&times;</button>
+            <img src="${imageData}" alt="${imageName}" class="full-size-image">
+        </div>
+    `;
+
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal || e.target.classList.contains('image-viewer-close')) {
+            document.body.removeChild(modal);
+        }
+    });
+
+    document.body.appendChild(modal);
+}
+
 // Show Add Category Modal
 function showAddCategoryModal() {
     const categoryName = prompt('Enter category name:');
@@ -511,13 +570,180 @@ function showAddCategoryModal() {
     }
 }
 
-// Add Vault Item
+// Add Vault Item - Enhanced with Modal
+let currentCategoryIndex = null;
+let pendingUploadData = null;
+
 function addVaultItem(categoryIndex) {
-    const item = prompt('Enter item (text or link):');
-    if (item && item.trim()) {
-        appState.vault[categoryIndex].items.push(item.trim());
-        saveState();
-        renderVault();
+    currentCategoryIndex = categoryIndex;
+    pendingUploadData = null;
+
+    // Reset modal fields
+    document.getElementById('itemTextInput').value = '';
+    document.getElementById('uploadPreview').innerHTML = '';
+
+    // Show modal
+    document.getElementById('addItemModal').classList.add('active');
+}
+
+// Close modal
+function closeAddItemModal() {
+    document.getElementById('addItemModal').classList.remove('active');
+    currentCategoryIndex = null;
+    pendingUploadData = null;
+}
+
+// Save item from modal
+function saveItemFromModal() {
+    const textInput = document.getElementById('itemTextInput').value.trim();
+
+    // Check if we have text or upload data
+    if (!textInput && !pendingUploadData) {
+        alert('Please enter text or upload a file');
+        return;
+    }
+
+    if (currentCategoryIndex === null) return;
+
+    // Create item object based on type
+    let newItem;
+
+    if (pendingUploadData) {
+        newItem = pendingUploadData;
+        // Add optional caption if text was also provided
+        if (textInput) {
+            newItem.caption = textInput;
+        }
+    } else {
+        // Text/link item
+        newItem = {
+            type: 'text',
+            content: textInput
+        };
+    }
+
+    appState.vault[currentCategoryIndex].items.push(newItem);
+    saveState();
+    renderVault();
+    closeAddItemModal();
+}
+
+// Handle image upload
+function handleImageUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Check file size (limit to 2MB for localStorage)
+    if (file.size > 2 * 1024 * 1024) {
+        alert('Image size should be less than 2MB');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const imageData = e.target.result;
+
+        pendingUploadData = {
+            type: 'image',
+            content: imageData,
+            name: file.name
+        };
+
+        // Show preview
+        const preview = document.getElementById('uploadPreview');
+        preview.innerHTML = `
+            <div class="upload-preview-item">
+                <img src="${imageData}" alt="Preview" class="preview-image">
+                <button class="btn-remove-upload" onclick="removeUploadPreview()">Remove</button>
+            </div>
+        `;
+    };
+    reader.readAsDataURL(file);
+}
+
+// Handle file upload
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Check file size (limit to 1MB for localStorage)
+    if (file.size > 1024 * 1024) {
+        alert('File size should be less than 1MB');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const fileData = e.target.result;
+
+        pendingUploadData = {
+            type: 'file',
+            content: fileData,
+            name: file.name,
+            fileType: file.type
+        };
+
+        // Show preview
+        const preview = document.getElementById('uploadPreview');
+        preview.innerHTML = `
+            <div class="upload-preview-item">
+                <div class="file-preview">
+                    <span class="file-icon">📄</span>
+                    <span class="file-name">${file.name}</span>
+                </div>
+                <button class="btn-remove-upload" onclick="removeUploadPreview()">Remove</button>
+            </div>
+        `;
+    };
+    reader.readAsDataURL(file);
+}
+
+// Remove upload preview
+function removeUploadPreview() {
+    pendingUploadData = null;
+    document.getElementById('uploadPreview').innerHTML = '';
+}
+
+// Handle paste events
+function handlePaste(event) {
+    const items = event.clipboardData.items;
+
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+
+        // Handle pasted images
+        if (item.type.indexOf('image') !== -1) {
+            const blob = item.getAsFile();
+
+            // Check size
+            if (blob.size > 2 * 1024 * 1024) {
+                alert('Pasted image size should be less than 2MB');
+                continue;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imageData = e.target.result;
+
+                pendingUploadData = {
+                    type: 'image',
+                    content: imageData,
+                    name: 'pasted-image.png'
+                };
+
+                // Show preview
+                const preview = document.getElementById('uploadPreview');
+                preview.innerHTML = `
+                    <div class="upload-preview-item">
+                        <img src="${imageData}" alt="Preview" class="preview-image">
+                        <button class="btn-remove-upload" onclick="removeUploadPreview()">Remove</button>
+                    </div>
+                `;
+            };
+            reader.readAsDataURL(blob);
+
+            event.preventDefault();
+        }
     }
 }
 
@@ -537,7 +763,42 @@ function deleteVaultItem(categoryIndex, itemIndex) {
     renderVault();
 }
 
+// Setup Modal Event Listeners
+function setupModalListeners() {
+    // Close modal buttons
+    document.getElementById('closeAddItemModal').addEventListener('click', closeAddItemModal);
+    document.getElementById('cancelAddItem').addEventListener('click', closeAddItemModal);
+
+    // Save button
+    document.getElementById('saveAddItem').addEventListener('click', saveItemFromModal);
+
+    // Upload buttons
+    document.getElementById('imageUploadBtn').addEventListener('click', () => {
+        document.getElementById('imageFileInput').click();
+    });
+
+    document.getElementById('fileUploadBtn').addEventListener('click', () => {
+        document.getElementById('generalFileInput').click();
+    });
+
+    // File input handlers
+    document.getElementById('imageFileInput').addEventListener('change', handleImageUpload);
+    document.getElementById('generalFileInput').addEventListener('change', handleFileUpload);
+
+    // Paste event listener
+    document.getElementById('itemTextInput').addEventListener('paste', handlePaste);
+
+    // Close modal when clicking outside
+    document.getElementById('addItemModal').addEventListener('click', (e) => {
+        if (e.target.id === 'addItemModal') {
+            closeAddItemModal();
+        }
+    });
+}
+
 // Make functions globally available
 window.addVaultItem = addVaultItem;
 window.deleteVaultCategory = deleteVaultCategory;
 window.deleteVaultItem = deleteVaultItem;
+window.removeUploadPreview = removeUploadPreview;
+window.viewImage = viewImage;
